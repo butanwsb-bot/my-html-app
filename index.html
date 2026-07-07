@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>推進工事 測量計算システム</title>
+    <style>
+        :root { 
+            --primary: #3182ce; 
+            --primary-hover: #2b6cb0; 
+            --bg: #f7fafc; 
+            --card-bg: #ffffff; 
+            --text: #2d3748; 
+            --border: #e2e8f0; 
+        }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background-color: var(--bg); 
+            color: var(--text); 
+            margin: 0; padding: 12px; 
+            font-size: 14px; line-height: 1.5; 
+        }
+        .container { max-width: 500px; margin: 0 auto; }
+        h1 { font-size: 18px; text-align: center; margin: 8px 0 16px 0; color: #1a202c; font-weight: 700; }
+        .section-card { background: var(--card-bg); border-radius: 8px; padding: 12px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .section-title { font-size: 14px; font-weight: 700; color: #2b6cb0; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; padding-bottom: 4px; border-bottom: 2px solid #ebf8ff; }
+        label { display: block; font-size: 11px; font-weight: 600; color: #4a5568; margin-bottom: 2px; }
+        input[type="number"] { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px; box-sizing: border-box; font-family: monospace; }
+        input:focus { border-color: var(--primary); outline: none; background-color: #fff; }
+        .row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .col { flex: 1; min-width: 0; }
+        .btn-toggle { background: #edf2f7; border: 1px solid #cbd5e0; padding: 2px 8px; font-size: 11px; border-radius: 4px; cursor: pointer; font-weight: bold; color: #4a5568; }
+        .btn-toggle:hover { background: #e2e8f0; }
+        button.btn-main { width: 100%; background: var(--primary); color: white; border: none; padding: 10px; font-size: 14px; font-weight: 700; border-radius: 6px; cursor: pointer; margin-top: 4px; box-shadow: 0 2px 4px rgba(49,130,206,0.2); }
+        button.btn-main:hover { background: var(--primary-hover); }
+        .ip-block, .ts-block { background: #f8fafc; border: 1px dashed #cbd5e0; border-radius: 6px; padding: 8px; margin-bottom: 8px; position: relative; }
+        .block-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+        .ip-coord-preview { font-size: 11px; color: #b7791f; background: #fefcbf; padding: 4px 8px; border-radius: 4px; margin-top: 6px; font-family: monospace; font-weight: bold; border: 1px solid #fef08a; }
+        .ts-coord-preview { font-size: 11px; color: #4a5568; background: #e2e8f0; padding: 4px 8px; border-radius: 4px; margin-top: 6px; font-family: monospace; font-weight: bold; }
+        .btn-add { background: #e6fffa; border: 1px solid #319795; color: #234e52; padding: 4px 10px; font-size: 12px; cursor: pointer; border-radius: 4px; width: 100%; font-weight: bold; margin-bottom: 8px; }
+        .btn-danger { background: #fff5f5; border: 1px solid #e53e3e; color: #9b2c2c; padding: 2px 6px; font-size: 11px; border-radius: 4px; cursor: pointer; }
+        .result-box { background: #1a202c; color: #edf2f7; border-radius: 8px; padding: 12px; margin-top: 12px; }
+        .result-title { font-size: 14px; font-weight: 700; color: #63b3ed; border-bottom: 1px solid #4a5568; padding-bottom: 4px; margin-bottom: 8px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-family: monospace; font-size: 13px; }
+        .deviation-card { padding: 10px; border-radius: 6px; font-weight: bold; font-size: 14px; text-align: center; margin-top: 8px; }
+        .dev-none { background-color: #2f855a; color: white; }
+        .dev-right { background-color: #c53030; color: white; }
+        .dev-left { background-color: #b7791f; color: white; }
+        .dms-container { display: flex; gap: 4px; align-items: center; }
+        .dms-container input { text-align: right; padding: 6px 4px; }
+        .dms-label { font-size: 11px; color: #718096; margin-right: 2px; }
+        .storage-box { background: #fffaf0; border: 1px solid #feebc8; border-radius: 8px; padding: 10px; margin-bottom: 12px; display: flex; gap: 8px; }
+        .btn-storage { flex: 1; padding: 8px; font-size: 12px; font-weight: bold; border-radius: 4px; cursor: pointer; border: 1px solid #cbd5e0; }
+        .btn-save { background: #feebc8; color: #c05621; border-color: #fbd38d; }
+        .btn-load { background: #e2e8f0; color: #4a5568; }
+        .collapsible-content { display: block; }
+        .collapsible-content.is-hidden { display: none; }
+    </style>
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div class="container">
+    <h1>🚇 推進工事 測量計算システム</h1>
+
+    <div class="storage-box">
+        <button type="button" class="btn-storage btn-save" onclick="saveDataToPhone()">💾 線形記憶</button>
+        <button type="button" class="btn-storage btn-load" onclick="loadDataFromPhone()">🔄 前回読込</button>
+    </div>
+    <!-- 0. 立坑・ダボ基準設定 -->
+    <div class="section-card">
+        <div class="section-title"><span>0. 立坑・ダボ基準設定</span></div>
+        <div class="form-group" style="margin-bottom: 4px;">
+            <label>ダボ 〜 立坑矢板芯までの距離 (m)</label>
+            <input type="number" id="daboDist" value="1.500" step="0.001" onfocus="this.select()" oninput="executePropulsionAnalysis()">
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-title"><span>1. 発進坑(鏡面)・起点データ設定</span></div>
+        <div class="row">
+            <div class="col"><label>発進坑 X座標 (m)</label><input type="number" id="startX" value="0" step="0.001" onfocus="this.select()" oninput="executePropulsionAnalysis()"></div>
+            <div class="col"><label>発進坑 Y座標 (m)</label><input type="number" id="startY" value="0" step="0.001" onfocus="this.select()" oninput="executePropulsionAnalysis()"></div>
+        </div>
+        <div class="row">
+            <div class="col">
+                <label>初期方向角 (度・分・秒) ※0度=Y軸正方向</label>
+                <div class="dms-container">
+                    <input type="number" id="initDeg" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">度</span>
+                    <input type="number" id="initMin" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">分</span>
+                    <input type="number" id="initSec" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">秒</span>
+                </div>
+            </div>
+            <div class="col">
+                <label style="color:#2b6cb0; font-weight:bold;">★現在の推進延長 L (m)</label>
+                <input type="number" id="currentL" value="0" step="0.001" style="border:2px solid #3182ce;" onfocus="this.select()" oninput="executePropulsionAnalysis()">
+            </div>
+        </div>
+        <div class="ip-coord-preview" id="currentPlanPreview" style="background:#e6fffa; border-color:#319795; color:#234e52;">📐 現在L位置の計画座標: X = 0.000, Y = 0.000</div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-title"><span>2. 計画線形データ設定 (IP法)</span><button type="button" class="btn-toggle" id="btnToggleIP" onclick="toggleLineData()">隠す</button></div>
+        <div id="ipContentOuter" class="collapsible-content">
+            <div id="ipContainer">
+                <div class="ip-block" id="ip_block_1">
+                    <div class="block-header"><span>📍 IP 1</span></div>
+                    <div class="row">
+                        <div class="col"><label>直線距離 (m) ※交点間距離</label><input type="number" class="ip-distance" value="0" step="0.001" onfocus="this.select()" oninput="executePropulsionAnalysis()"></div>
+                        <div class="col"><label>曲線半径 R (m) ※0は直線</label><input type="number" class="ip-radius" value="0" step="0.001" onfocus="this.select()" oninput="executePropulsionAnalysis()"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col">
+                            <label>交角 IA (度・分・秒)</label>
+                            <div class="dms-container">
+                                <input type="number" class="ip-deg" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">度</span>
+                                <input type="number" class="ip-min" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">分</span>
+                                <input type="number" class="ip-sec" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">秒</span>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <label>カーブ方向</label>
+                            <select class="ip-direction" style="width:100%; padding:6px; border:1px solid var(--border); border-radius:4px; font-size:14px;" onchange="executePropulsionAnalysis()">
+                                <option value="R">右カーブ</option>
+                                <option value="L">左カーブ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="ip-coord-preview" id="ip_preview_1">📐 IP1交点座標: X = 0.000, Y = 0.000</div>
+                </div>
+            </div>
+            <button type="button" class="btn-add" onclick="addIPField()">＋ 次のIPを追加</button>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-title"><span>3. 管内基準点 ＆ 掘進機ターゲット測量値入力</span></div>
+        <div id="tsContainer">
+            <div class="ts-block" id="ts_block_1">
+                <div class="block-header"><span>📡 トータルステーション(TS) 1</span></div>
+                <div class="row">
+                    <div class="col">
+                        <label>バック視(起点)を0度とした時の 水平角(時計回り)</label>
+                        <div class="dms-container">
+                            <input type="number" class="ts-deg" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">度</span>
+                            <input type="number" class="ts-min" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">分</span>
+                            <input type="number" class="ts-sec" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">秒</span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <label>観測 水平距離 (m)</label>
+                        <input type="number" class="ts-distance" value="0" step="0.001" onfocus="this.select()" oninput="executePropulsionAnalysis()">
+                    </div>
+                </div>
+                <div class="ts-coord-preview" id="ts_preview_1">📡 TS1算出座標: 計算未実行</div>
+            </div>
+        </div>
+        <button type="button" class="btn-add" onclick="addTSField()">＋ 次の管内TSを追加</button>
+        
+        <div class="ip-block" style="border: 1px solid #cbd5e0; margin-top: 10px;">
+            <div class="block-header" style="color: #2b6cb0;">🎯 最終掘進機ターゲット(先頭)への観測</div>
+            <div class="row">
+                <div class="col">
+                    <label>前視TS(バック視0度)からの 水平角(時計回り)</label>
+                    <div class="dms-container">
+                        <input type="number" id="targetDeg" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">度</span>
+                        <input type="number" id="targetMin" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">分</span>
+                        <input type="number" id="targetSec" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">秒</span>
+                    </div>
+                </div>
+                <div class="col">
+                    <label>最終TSからの 水平距離 (m)</label>
+                    <input type="number" id="targetDistance" value="0" step="0.001" onfocus="this.select()" oninput="executePropulsionAnalysis()">
+                </div>
+            </div>
+            <div class="ip-coord-preview" id="targetActPreview" style="background:#f0fff4; border-color:#38a169; color:#22543d; margin-top:8px;">🎯 掘進機(先頭)の実測座標: X = 0.000, Y = 0.000</div>
+        </div>
+        <button type="button" class="btn-main" onclick="executePropulsionAnalysis()">三次元一括計算 ＆ 偏心量測定</button>
+    </div>
+    <div class="result-box" id="resultCard">
+        <div class="result-title">📍 計算結果 (計画 vs 実測)</div>
+        <div class="grid-2">
+            <div>計画線想定 X:</div><div id="targetX" style="color:#63b3ed;">0.000</div>
+            <div>計画線想定 Y:</div><div id="targetY" style="color:#63b3ed;">0.000</div>
+            <div>計画線方向角:</div><div id="targetHeading" style="color:#63b3ed;">0°00'00"</div>
+            <div style="grid-column: span 2; border-bottom: 1px dashed #4a5568; margin: 4px 0;"></div>
+            <div>掘進機実測 X:</div><div id="actX" style="color:#edf2f7;">0.000</div>
+            <div>掘進機実測 Y:</div><div id="actY" style="color:#edf2f7;">0.000</div>
+            <div style="grid-column: span 2; border-bottom: 1px dashed #4a5568; margin: 4px 0;"></div>
+            <div>終点予定 X:</div><div id="endX" style="color:#a0aec0;">0.000</div>
+            <div>終点予定 Y:</div><div id="endY" style="color:#a0aec0;">0.000</div>
+            <div>総計画延長(施工実長):</div><div id="endLen" style="color:#a0aec0;">0.000 m</div>
+        </div>
+        <div id="devResult" class="deviation-card dev-none">✅ 計算未実行</div>
+    </div>
+</div>
+
+<script>
+let ipCount = 1;
+let tsCount = 1;
+
+function toggleLineData() {
+    const outer = document.getElementById('ipContentOuter');
+    const btn = document.getElementById('btnToggleIP');
+    if (outer.classList.contains('is-hidden')) {
+        outer.classList.remove('is-hidden');
+        btn.innerText = '隠す';
+    } else {
+        outer.classList.add('is-hidden');
+        btn.innerText = '表示';
+    }
+}
+
+function addIPField() {
+    ipCount++;
+    const container = document.getElementById('ipContainer');
+    const div = document.createElement('div');
+    div.className = 'ip-block';
+    div.id = 'ip_block_' + ipCount;
+    div.innerHTML = `
+        <div class="block-header"><span>📍 IP ` + ipCount + `</span><button type="button" class="btn-danger" onclick="removeIPField(` + ipCount + `)">削除</button></div>
+        <div class="row">
+            <div class="col"><label>直線距離 (m)</label><input type="number" class="ip-distance" value="0" step="0.001" onfocus="this.select()" oninput="executePropulsionAnalysis()"></div>
+            <div class="col"><label>曲線半径 R (m)</label><input type="number" class="ip-radius" value="0" step="0.001" onfocus="this.select()" oninput="executePropulsionAnalysis()"></div>
+        </div>
+        <div class="row">
+            <div class="col">
+                <label>交角 IA (度・分・秒)</label>
+                <div class="dms-container">
+                    <input type="number" class="ip-deg" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">度</span>
+                    <input type="number" class="ip-min" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">分</span>
+                    <input type="number" class="ip-sec" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">秒</span>
+                </div>
+            </div>
+            <div class="col">
+                <label>カーブ方向</label>
+                <select class="ip-direction" style="width:100%; padding:6px; border:1px solid var(--border); border-radius:4px; font-size:14px;" onchange="executePropulsionAnalysis()">
+                    <option value="R">右カーブ</option><option value="L">左カーブ</option>
+                </select>
+            </div>
+        </div>
+        <div class="ip-coord-preview" id="ip_preview_` + ipCount + `">📐 IP` + ipCount + `交点座標: X = 0.000, Y = 0.000</div>
+    `;
+    container.appendChild(div);
+    executePropulsionAnalysis();
+}
+
+function removeIPField(id) {
+    const block = document.getElementById('ip_block_' + id);
+    if (block) block.remove();
+    executePropulsionAnalysis();
+}
+
+function addTSField() {
+    tsCount++;
+    const container = document.getElementById('tsContainer');
+    const div = document.createElement('div');
+    div.className = 'ts-block';
+    div.id = 'ts_block_' + tsCount;
+    div.innerHTML = `
+        <div class="block-header"><span>📡 TS ` + tsCount + `</span><button type="button" class="btn-danger" onclick="removeTSField(` + tsCount + `)">削除</button></div>
+        <div class="row">
+            <div class="col">
+                <label>バック視からの水平角(時計回り)</label>
+                <div class="dms-container">
+                    <input type="number" class="ts-deg" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">度</span>
+                    <input type="number" class="ts-min" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">分</span>
+                    <input type="number" class="ts-sec" value="0" onfocus="this.select()" oninput="executePropulsionAnalysis()"><span class="dms-label">秒</span>
+                </div>
+            </div>
+            <div class="col"><label>観測 水平距離 (m)</label><input type="number" class="ts-distance" value="0" step="0.001" onfocus="this.select()" oninput="executePropulsionAnalysis()"></div>
+        </div>
+        <div class="ts-coord-preview" id="ts_preview_` + tsCount + `">📡 TS` + tsCount + `算出座標: 計算未実行</div>
+    `;
+    container.appendChild(div);
+    executePropulsionAnalysis();
+}
+function removeTSField(id) {
+    const block = document.getElementById('ts_block_' + id);
+    if (block) block.remove();
+    executePropulsionAnalysis();
+}
+
+function dmsPartsToDeg(d, m, s) {
+    const sign = d < 0 ? -1 : 1;
+    return sign * (Math.abs(d) + Math.abs(m) / 60.0 + Math.abs(s) / 3600.0);
+}
+
+function degToDMS(deg) {
+    let norm = (deg % 360 + 360) % 360;
+    const d = Math.floor(norm);
+    const m = Math.floor((norm - d) * 60);
+    const s = Math.round(((norm - d) * 60 - m) * 60);
+    return d + "°" + m.toString().padStart(2, '0') + "'" + s.toString().padStart(2, '0') + '"';
+}
+
+function findPlanPosition(targetL, startX, startY, initHeading) {
+    const distances = document.getElementsByClassName('ip-distance');
+    const radii = document.getElementsByClassName('ip-radius');
+    const directions = document.getElementsByClassName('ip-direction');
+    const ipDegs = document.getElementsByClassName('ip-deg');
+    const ipMins = document.getElementsByClassName('ip-min');
+    const ipSecs = document.getElementsByClassName('ip-sec');
+
+    let ipElements = [];
+    let currentX = startX;
+    let currentY = startY;
+    let currentHeading = initHeading;
+
+    for (let i = 0; i < distances.length; i++) {
+        let ipId = distances[i].closest('.ip-block').id.split('_').pop();
+        let V = parseFloat(distances[i].value) || 0;
+        let R = parseFloat(radii[i].value) || 0;
+        let d = parseFloat(ipDegs[i].value) || 0;
+        let m = parseFloat(ipMins[i].value) || 0;
+        let s = parseFloat(ipSecs[i].value) || 0;
+        let iaDeg = dmsPartsToDeg(d, m, s);
+        let iaRad = iaDeg * Math.PI / 180;
+        let turnDir = directions[i].value;
+
+        let hRad = currentHeading * Math.PI / 180;
+        currentX += V * Math.sin(hRad);
+        currentY += V * Math.cos(hRad);
+
+        let TL = (R > 0 && iaDeg > 0) ? R * Math.tan(iaRad / 2) : 0;
+        let CL = (R > 0 && iaDeg > 0) ? R * iaRad : 0;
+
+        ipElements.push({
+            id: ipId, v: V, r: R, iaDeg: iaDeg, iaRad: iaRad,
+            turnDir: turnDir, tl: TL, cl: CL, ipX: currentX, ipY: currentY,
+            entryHeading: currentHeading
+        });
+
+        currentHeading = (turnDir === "R") ? (currentHeading + iaDeg) : (currentHeading - iaDeg);
+    }
+    let currentX_real = startX;
+    let currentY_real = startY;
+    let accumulatedL = 0;
+    let lastIpCoords = {};
+    window.latestPlanPos = null;
+
+    for (let i = 0; i < ipElements.length; i++) {
+        let el = ipElements[i];
+        let hRad = el.entryHeading * Math.PI / 180;
+        let tl_minus_prev = (i > 0) ? ipElements[i - 1].tl : 0;
+        let tl_minus_next = el.tl;
+        let pureStraightLen = el.v - tl_minus_prev - tl_minus_next;
+
+        if (targetL >= accumulatedL && targetL <= accumulatedL + pureStraightLen && !window.latestPlanPos) {
+            let remainL = targetL - accumulatedL;
+            window.latestPlanPos = {
+                x: currentX_real + remainL * Math.sin(hRad), y: currentY_real + remainL * Math.cos(hRad), heading: el.entryHeading
+            };
+        }
+
+        currentX_real += pureStraightLen * Math.sin(hRad);
+        currentY_real += pureStraightLen * Math.cos(hRad);
+        accumulatedL += pureStraightLen;
+
+        lastIpCoords[el.id] = { x: currentX_real + el.tl * Math.sin(hRad), y: currentY_real + el.tl * Math.cos(hRad) };
+
+        if (el.r > 0 && el.iaDeg > 0) {
+            let lBC = accumulatedL;
+            let lEC = lBC + el.cl;
+
+            if (targetL >= lBC && targetL <= lEC && !window.latestPlanPos) {
+                let lCurve = targetL - lBC;
+                let theta = lCurve / el.r;
+                let centerHeading = (el.turnDir === "R") ? (el.entryHeading + 90) : (el.entryHeading - 90);
+                let cRad = centerHeading * Math.PI / 180;
+                let centerX = currentX_real + el.r * Math.sin(cRad);
+                let centerY = currentY_real + el.r * Math.cos(cRad);
+                let startAngle = centerHeading - 180;
+                let targetAngle = (el.turnDir === "R") ? (startAngle + (theta * 180 / Math.PI)) : (startAngle - (theta * 180 / Math.PI));
+                let tRad = targetAngle * Math.PI / 180;
+                let nextHeading = (el.turnDir === "R") ? (el.entryHeading + (theta * 180 / Math.PI)) : (el.entryHeading - (theta * 180 / Math.PI));
+
+                window.latestPlanPos = {
+                    x: centerX + el.r * Math.sin(tRad), y: centerY + el.r * Math.cos(tRad), heading: nextHeading
+                };
+            }
+
+            let endAngle = (el.turnDir === "R") ? (el.entryHeading + 90 - 180 + el.iaDeg) : (el.entryHeading - 90 - 180 - el.iaDeg);
+            let centerHeading = (el.turnDir === "R") ? (el.entryHeading + 90) : (el.entryHeading - 90);
+            let cRad = centerHeading * Math.PI / 180;
+            let centerX = currentX_real + el.r * Math.sin(cRad);
+            let centerY = currentY_real + el.r * Math.cos(cRad);
+            
+            currentX_real = centerX + el.r * Math.sin(endAngle * Math.PI / 180);
+            currentY_real = centerY + el.r * Math.cos(endAngle * Math.PI / 180);
+            accumulatedL += el.cl;
+        }
+    }
+
+    if (!window.latestPlanPos) {
+        window.latestPlanPos = { x: currentX_real, y: currentY_real, heading: initHeading };
+    }
+
+    return { 
+        x: window.latestPlanPos.x, y: window.latestPlanPos.y, heading: window.latestPlanPos.heading, 
+        last: { x: currentX_real, y: currentY_real, totalLength: accumulatedL, ipCoords: lastIpCoords } 
+    };
+}
+
+function saveDataToPhone() {
+    const data = {
+        startX: document.getElementById('startX').value,
+        startY: document.getElementById('startY').value,
+        initDeg: document.getElementById('initDeg').value,
+        initMin: document.getElementById('initMin').value,
+        initSec: document.getElementById('initSec').value,
+        ips: []
+    };
+    const distances = document.getElementsByClassName('ip-distance');
+    const radii = document.getElementsByClassName('ip-radius');
+    const degs = document.getElementsByClassName('ip-deg');
+    const mins = document.getElementsByClassName('ip-min');
+    const secs = document.getElementsByClassName('ip-sec');
+    const directions = document.getElementsByClassName('ip-direction');
+    for(let i=0; i<distances.length; i++) {
+        data.ips.push({
+            distance: distances[i].value, radius: radii[i].value,
+            deg: degs[i].value, min: mins[i].value, sec: secs[i].value,
+            direction: directions[i].value
+        });
+    }
+    localStorage.setItem('propulsion_line_data', JSON.stringify(data));
+    alert('✅ 線形データをスマホ内部に記憶しました。');
+}
+
+function loadDataFromPhone() {
+    const json = localStorage.getItem('propulsion_line_data');
+    if(!json) { alert('❌ 記憶されている線形データがありません。'); return; }
+    const data = JSON.parse(json);
+    document.getElementById('startX').value = data.startX;
+    document.getElementById('startY').value = data.startY;
+    document.getElementById('initDeg').value = data.initDeg;
+    document.getElementById('initMin').value = data.initMin;
+    document.getElementById('initSec').value = data.initSec;
+    document.getElementById('ipContainer').innerHTML = '';
+    ipCount = 0;
+    data.ips.forEach((ip, idx) => {
+        addIPField();
+        const blocks = document.getElementsByClassName('ip-block');
+        const targetBlock = blocks[idx];
+        targetBlock.querySelector('.ip-distance').value = ip.distance;
+        targetBlock.querySelector('.ip-radius').value = ip.radius;
+        targetBlock.querySelector('.ip-deg').value = ip.deg;
+        targetBlock.querySelector('.ip-min').value = ip.min;
+        targetBlock.querySelector('.ip-sec').value = ip.sec;
+        targetBlock.querySelector('.ip-direction').value = ip.direction;
+    });
+    alert('🔄 前回の線形設定を画面に復元しました！');
+    executePropulsionAnalysis(); 
+}
+
+function executePropulsionAnalysis() {
+    const startX = parseFloat(document.getElementById('startX').value) || 0;
+    const startY = parseFloat(document.getElementById('startY').value) || 0;
+    const initD = parseFloat(document.getElementById('initDeg').value) || 0;
+    const initM = parseFloat(document.getElementById('initMin').value) || 0;
+    const initS = parseFloat(document.getElementById('initSec').value) || 0;
+    const initHeading = dmsPartsToDeg(initD, initM, initS);
+    
+    // 現在の推進延長にダボ距離を加算して計画座標の引き当てに使う
+    const currentL = parseFloat(document.getElementById('currentL').value) || 0;
+    const daboDist = parseFloat(document.getElementById('daboDist').value) || 0;
+    const targetL = currentL + daboDist;
+
+    let planPos = findPlanPosition(targetL, startX, startY, initHeading);
+
+    const curPlanPre = document.getElementById('currentPlanPreview');
+    if (curPlanPre) {
+        curPlanPre.innerText = `📐 現在L位置の計画座標: X = ${planPos.x.toFixed(3)}, Y = ${planPos.y.toFixed(3)}`;
+    }
+
+    const tsDegs = document.getElementsByClassName('ts-deg');
+    const tsMins = document.getElementsByClassName('ts-min');
+    const tsSecs = document.getElementsByClassName('ts-sec');
+    const tsDistances = document.getElementsByClassName('ts-distance');
+    
+    let tsCoords = [{ x: startX, y: startY }];
+    let currentHeading = initHeading;
+
+    for (let i = 0; i < tsDistances.length; i++) {
+        let tsId = tsDistances[i].closest('.ts-block').id.split('_').pop();
+        let d = parseFloat(tsDegs[i].value) || 0;
+        let m = parseFloat(tsMins[i].value) || 0;
+        let s = parseFloat(tsSecs[i].value) || 0;
+        let hAngle = dmsPartsToDeg(d, m, s);
+        let dist = parseFloat(tsDistances[i].value) || 0;
+        
+        let baseInstX = tsCoords[i].x;
+        let baseInstY = tsCoords[i].y;
+
+        if (i === 0) {
+            let bsAzimuth = (initHeading + 180) % 360;
+            currentHeading = (bsAzimuth + hAngle) % 360;
+        } else {
+            let bsAzimuth = (currentHeading + 180) % 360;
+            currentHeading = (bsAzimuth + hAngle) % 360;
+        }
+
+        let rad = currentHeading * Math.PI / 180;
+        let computedX = baseInstX + dist * Math.sin(rad);
+        let computedY = baseInstY + dist * Math.cos(rad);
+        
+        tsCoords.push({ x: computedX, y: computedY });
+
+        let tsPreview = document.getElementById('ts_preview_' + tsId);
+        if (tsPreview) {
+            tsPreview.innerText = `📡 TS${tsId}算出座標: X = ${computedX.toFixed(3)}, Y = ${computedY.toFixed(3)}`;
+        }
+    }
+    // 🎯 最終掘進機ターゲットへの放射観測（最後の器械点 TS_last を基準に展開）
+    const tD = parseFloat(document.getElementById('targetDeg').value) || 0;
+    const tM = parseFloat(document.getElementById('targetMin').value) || 0;
+    const tS = parseFloat(document.getElementById('targetSec').value) || 0;
+    const targetHAngle = dmsPartsToDeg(tD, tM, tS);
+    const targetDist = parseFloat(document.getElementById('targetDistance').value) || 0;
+    
+    // 配列の最後尾＝現在のトータルステーションの据え付け位置座標
+    let lastTS = tsCoords[tsCoords.length - 1];
+    
+    // 最終TSのバック視方位角（1つ前のTSを振り返る向き）を割り出し、時計回りにターゲットを覗く
+    let finalBSAzimuth = (currentHeading + 180) % 360;
+    let finalTargetHeading = (finalBSAzimuth + targetHAngle) % 360;
+    let tRad = finalTargetHeading * Math.PI / 180;
+    
+    let curX = lastTS.x + targetDist * Math.sin(tRad);
+    let curY = lastTS.y + targetDist * Math.cos(tRad);
+
+    // ターゲット直下の特設プレビュー枠へ実測座標を出力
+    const tgtActPre = document.getElementById('targetActPreview');
+    if (tgtActPre) {
+        tgtActPre.innerText = `🎯 掘進機(先頭)の実測座標: X = ${curX.toFixed(3)}, Y = ${curY.toFixed(3)}`;
+    }
+
+    // 計算結果全体の同期更新
+    document.getElementById('actX').innerText = curX.toFixed(3);
+    document.getElementById('actY').innerText = curY.toFixed(3);
+    document.getElementById('targetX').innerText = planPos.x.toFixed(3); 
+    document.getElementById('targetY').innerText = planPos.y.toFixed(3);
+    document.getElementById('targetHeading').innerText = degToDMS(planPos.heading);
+    
+    if(planPos.last) {
+        document.getElementById('endX').innerText = planPos.last.x.toFixed(3);
+        document.getElementById('endY').innerText = planPos.last.y.toFixed(3);
+        document.getElementById('endLen').innerText = planPos.last.totalLength.toFixed(3);
+        const ipPreviews = document.getElementsByClassName('ip-coord-preview');
+        for (let i = 0; i < ipPreviews.length; i++) {
+            let blockId = ipPreviews[i].id.split('_').pop();
+            if (planPos.last.ipCoords[blockId]) {
+                let coords = planPos.last.ipCoords[blockId];
+                ipPreviews[i].innerText = `📐 IP${blockId}交点座標: X = ${coords.x.toFixed(3)}, Y = ${coords.y.toFixed(3)}`;
+            }
+        }
+    }
+    
+    // CAD直交座標系（X軸右・Y軸上）進行ベクトルに対する右手偏心量計算
+    let dx = curX - planPos.x; 
+    let dy = curY - planPos.y;
+    let headRad = planPos.heading * Math.PI / 180;
+    let devLeftRight = (dx * Math.cos(headRad) - dy * Math.sin(headRad)) * 1000;
+    let devElement = document.getElementById('devResult');
+    
+    if (devLeftRight > 0.5) { 
+        devElement.className = "deviation-card dev-right"; 
+        devElement.innerText = `👉 マシン進行方向の【右】に ${Math.abs(devLeftRight).toFixed(1)} mm ズレ`; 
+    } else if (devLeftRight < -0.5) { 
+        devElement.className = "deviation-card dev-left"; 
+        devElement.innerText = `👈 マシン進行方向の【左】に ${Math.abs(devLeftRight).toFixed(1)} mm ズレ`; 
+    } else { 
+        devElement.className = "deviation-card dev-none"; 
+        devElement.innerText = `✅ ズレなし (0.0 mm)`; 
+    }
+}
+
+window.onload = function() {
+    executePropulsionAnalysis();
+};
+</script>
+</body>
+</html>

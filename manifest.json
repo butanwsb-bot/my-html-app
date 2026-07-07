@@ -1,0 +1,8 @@
+{
+  "short_name": "マイアプリ",
+  "name": "私のHTMLアプリ",
+  "display": "standalone",
+  "start_url": "index.html",
+  "background_color": "#ffffff",
+  "theme_color": "#000000"
+}
